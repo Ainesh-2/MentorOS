@@ -8,13 +8,14 @@ import { cn, date, relative } from "@/lib/format";
 import { STAFF_INVALIDATE, useAction } from "@/lib/queries";
 import { Badge, Button, EASE, Field, Input, PageHeader, Reveal, Sheet } from "@/ui/core";
 import { Dialog } from "@/ui/overlay";
+import { AllocationImport } from "@/features/imports/AllocationImport";
 
 interface Template { kind: string; columns: string[]; description: string }
 interface ImportResult { kind: string; row_count: number; success_count: number; created: number; updated: number; error_count: number; error_log: { row: number; column: string; reason: string }[]; status: string; recomputed: number }
 interface Job { id: number; kind: string; source: string; filename: string | null; row_count: number; success_count: number; status: string; created_at: string; created_by: string | null }
 interface Batch { id: number; label: string; kind: string; description: string | null; created_at: string; students: number; users: number }
 
-const KIND_LABEL: Record<string, string> = { students: "Student roster", attendance: "Attendance", marks: "Internal marks", results: "Semester results (SGPA)", lms: "LMS activity", placement: "Placement profiles" };
+const KIND_LABEL: Record<string, string> = { mentor_allocation: "Mentor allocation", students: "Student roster", attendance: "Attendance", marks: "Internal marks", results: "Semester results (SGPA)", lms: "LMS activity", placement: "Placement profiles" };
 
 function Importer() {
   const [kind, setKind] = useState("attendance");
@@ -139,6 +140,7 @@ export default function DataReports() {
           </Sheet>
         </div>
       </div>
+      <Reveal className="mt-4"><AllocationImport /></Reveal>
       {isAdmin && <Reveal className="mt-4"><Provenance /></Reveal>}
     </>
   );

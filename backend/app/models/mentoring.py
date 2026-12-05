@@ -5,6 +5,7 @@ from datetime import date, datetime
 from typing import Optional
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -13,6 +14,7 @@ from sqlalchemy import (
     JSON,
     String,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -34,8 +36,14 @@ class Allocation(Base, ProvenanceMixin):
     reason: Mapped[Optional[str]] = mapped_column(String(300))
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     ended_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    # Set by imports (the cohort year of the source sheet); null for allocations made in the app.
+    academic_year: Mapped[Optional[str]] = mapped_column(String(9))
+    needs_review: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
-    __table_args__ = (CheckConstraint("method in ('auto','manual','import','seed')", name="method"),)
+    __table_args__ = (
+        CheckConstraint("method in ('auto','manual','import','seed')", name="method"),
+        UniqueConstraint("student_id", "academic_year", name="uq_allocations_student_academic_year"),
+    )
 
 
 class Meeting(Base, TimestampMixin, ProvenanceMixin):

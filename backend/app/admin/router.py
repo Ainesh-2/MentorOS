@@ -161,9 +161,16 @@ def create_user(body: UserCreate, request: Request, p: Principal = Depends(requi
     if body.role == "student":
         if not body.usn or not body.semester:
             raise bad_request("Students need a USN and semester")
-        if db.scalar(select(Student.id).where(func.upper(Student.usn) == body.usn.upper())):
+        existing = db.scalar(select(Student).where(func.upper(Student.usn) == body.usn.upper()))
+        if existing is not None and existing.user_id is not None:
             raise conflict("A student with this USN already exists")
-        db.add(Student(user_id=u.id, usn=body.usn.upper(), department_id=body.department_id, semester=body.semester, section=body.section))
+        if existing is not None:
+            # Imported profile without an account yet: attach the new login to it.
+            existing.user_id = u.id
+            existing.email_official = existing.email_official or u.email
+        else:
+            db.add(Student(user_id=u.id, usn=body.usn.upper(), full_name=u.full_name, department_id=body.department_id,
+                           semester=body.semester, section=body.section, phone=body.phone, email_official=u.email))
     elif body.role in ("mentor", "hod"):
         db.add(Mentor(user_id=u.id, department_id=body.department_id, designation=body.designation or ("Professor & Head" if body.role == "hod" else "Assistant Professor"),
                       max_mentees=body.max_mentees if body.max_mentees is not None else (10 if body.role == "hod" else 20)))
@@ -205,11 +212,15 @@ def update_user(user_id: int, body: UserUpdate, request: Request, p: Principal =
             mp.department_id = data["department_id"]
         if u.role == "hod" and u.department_id:
             db.get(Department, u.department_id).hod_user_id = u.id
-    if u.role == "student" and "department_id" in data:
+    if u.role == "student":
         st = db.scalar(select(Student).where(Student.user_id == u.id))
-        if st and data["department_id"]:
+        if st and "department_id" in data and data["department_id"]:
             st.department_id = data["department_id"]
             st.mentor_id = None
+        if st and data.get("full_name"):
+            st.full_name = u.full_name
+        if st and "phone" in data:
+            st.phone = u.phone
     if "is_active" in data and u.auth_user_id:
         try:
             supabase_admin.ban_auth_user(u.auth_user_id, not data["is_active"])
@@ -423,7 +434,7 @@ def export_naac(request: Request, department_id: Optional[int] = None, p: Princi
         c = {k: v["consented"] for k, v in consent_state(s).items()}
         sc = latest.get(s.id)
         rows.append([
-            s.usn, s.user.full_name, s.department.code, s.semester, s.mentor.user.full_name if s.mentor else "Unassigned",
+            s.usn, s.full_name, s.department.code, s.semester, s.mentor.user.full_name if s.mentor else "Unassigned",
             meetings.get(s.id, 0), round(s.success_score, 1) if s.success_score is not None else "insufficient_data", s.risk_category,
             _fmt(sc.attendance_component if sc else None, c["attendance"]), _fmt(sc.academic_component if sc else None, c["academic"]),
             _fmt(sc.engagement_component if sc else None, True), _fmt(sc.placement_component if sc else None, c["placement"]),
@@ -443,7 +454,7 @@ def export_students(request: Request, band: Optional[str] = None, p: Principal =
     if band:
         stmt = stmt.where(Student.risk_category.in_(band.split(",")))
     students = db.scalars(stmt).all()
-    rows = [[s.usn, s.user.full_name, s.user.email, s.department.code, s.semester, s.section or "", s.mentor.user.full_name if s.mentor else "",
+    rows = [[s.usn, s.full_name, s.email or "", s.department.code, s.semester, s.section or "", s.mentor.user.full_name if s.mentor else "",
              s.success_score if s.success_score is not None else "", s.risk_category, s.attendance_pct if s.attendance_pct is not None else "",
              s.cgpa or "", s.sgpa or "", s.active_backlogs, "synthetic" if s.is_synthetic else "institutional"] for s in students]
     audit(db, p.id, "export_students", "student", None, {"rows": len(rows), "band": band}, request)

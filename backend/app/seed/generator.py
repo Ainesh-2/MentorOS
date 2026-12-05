@@ -328,7 +328,7 @@ def generate(db: Session, *, seed: int = 2026, today: Optional[date] = None) -> 
             db.flush()
             age = 17 + (sem + 1) // 2 + rng.choice([0, 0, 1])
             st = Student(
-                user=u, usn=usn, department_id=depts[code].id, semester=sem, section=rng.choice("AB"), admission_year=adm_year,
+                user=u, usn=usn, full_name=name, phone=u.phone, email_official=u.email, department_id=depts[code].id, semester=sem, section=rng.choice("AB"), admission_year=adm_year,
                 date_of_birth=date(today.year - age, rng.randint(1, 12), rng.randint(1, 28)), gender="female" if female else "male",
                 home_city=rng.choice(CITIES), hostel_resident=rng.random() < 0.42, guardian_name=f"{rng.choice(FIRST_M + FIRST_F)} {name.split()[-1]}",
                 guardian_phone=phone(), guardian_email=f"guardian.{usn.lower()}@{domain}", interests=rng.sample(SKILLS[code], 2),

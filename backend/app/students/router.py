@@ -84,7 +84,7 @@ SORTS = {
     "score": Student.success_score,
     "attendance": Student.attendance_pct,
     "cgpa": Student.cgpa,
-    "name": User.full_name,
+    "name": Student.full_name,
     "usn": Student.usn,
     "delta": Student.score_delta,
     "semester": Student.semester,
@@ -106,10 +106,11 @@ def list_students(
     p: Principal = Depends(require_roles("mentor", "hod", "admin")),
     db: Session = Depends(get_db),
 ):
-    stmt = scope_students(select(Student).join(User, User.id == Student.user_id), p)
+    stmt = scope_students(select(Student), p)
     if q:
         like = f"%{q.lower()}%"
-        stmt = stmt.where(or_(func.lower(User.full_name).like(like), func.lower(Student.usn).like(like), func.lower(User.email).like(like)))
+        stmt = stmt.where(or_(func.lower(Student.full_name).like(like), func.lower(Student.usn).like(like),
+                              func.lower(Student.email_official).like(like), func.lower(Student.email_personal).like(like)))
     if band:
         stmt = stmt.where(Student.risk_category == band)
     if department_id and p.role == "admin":
@@ -141,7 +142,9 @@ def update_my_profile(body: ProfileUpdate, request: Request, p: Principal = Depe
         raise not_found("Student profile")
     data = body.model_dump(exclude_unset=True)
     if "phone" in data:
-        st.user.phone = data.pop("phone")
+        st.phone = data.pop("phone")
+        if st.user is not None:
+            st.user.phone = st.phone
     for k, v in data.items():
         setattr(st, k, v)
     db.commit()

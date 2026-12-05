@@ -18,6 +18,7 @@ from sqlalchemy import text  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 import backend.app.models  # noqa: E402,F401  (register tables)
+from backend.app.admin.allocation_import import router as allocation_import_router  # noqa: E402
 from backend.app.admin.router import router as admin_router  # noqa: E402
 from backend.app.allocation.router import router as allocation_router  # noqa: E402
 from backend.app.analytics.router import router as analytics_router  # noqa: E402
@@ -94,6 +95,7 @@ def create_app() -> FastAPI:
     app.include_router(allocation_router, prefix=f"{API}/allocation", tags=["Allocation"])
     app.include_router(analytics_router, prefix=f"{API}/analytics", tags=["Analytics"])
     app.include_router(admin_router, prefix=f"{API}/admin", tags=["Administration"])
+    app.include_router(allocation_import_router, prefix=f"{API}/admin", tags=["Allocation import"])
     app.include_router(companion_router, prefix=f"{API}/companion", tags=["AI Companion"])
     app.include_router(notifications_router, prefix=f"{API}/notifications", tags=["Notifications"])
     app.include_router(ops_router, prefix=f"{API}/ops", tags=["Operations"])

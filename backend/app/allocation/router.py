@@ -126,7 +126,7 @@ def auto_allocate(body: AutoAllocateIn, request: Request, p: Principal = Depends
     s_map = {s.id: s for s in students}
     m_map = {m.id: m for m in mentors}
     plan = [{
-        "student_id": sid, "student_name": s_map[sid].user.full_name, "usn": s_map[sid].usn, "band": s_map[sid].risk_category,
+        "student_id": sid, "student_name": s_map[sid].full_name, "usn": s_map[sid].usn, "band": s_map[sid].risk_category,
         "score": s_map[sid].success_score, "mentor_id": mid, "mentor_name": m_map[mid].user.full_name,
     } for sid, mid in result["plan"]]
     if not body.dry_run and plan:
@@ -162,10 +162,10 @@ def assign(body: AssignIn, request: Request, p: Principal = Depends(require_role
         raise bad_request(f"{mentor.user.full_name} is at full capacity ({mentor.max_mentees}). Raise their capacity first.", code="capacity_reached")
     previous = db.get(Mentor, st.mentor_id) if st.mentor_id else None
     _record(db, st, mentor, p, "manual", body.reason)
-    notify(db, [mentor.user], kind="allocation", title=f"New mentee: {st.user.full_name}", link=f"/mentor/students/{st.id}")
+    notify(db, [mentor.user], kind="allocation", title=f"New mentee: {st.full_name}", link=f"/mentor/students/{st.id}")
     notify(db, [st.user], kind="allocation", title=f"Your mentor is now {mentor.user.full_name}", link="/student")
     if previous:
-        notify(db, [previous.user], kind="allocation", title=f"{st.user.full_name} was reassigned to {mentor.user.full_name}")
+        notify(db, [previous.user], kind="allocation", title=f"{st.full_name} was reassigned to {mentor.user.full_name}")
     db.commit()
     audit(db, p.id, "allocation_assign", "student", st.id, {"mentor_id": mentor.id, "previous_mentor_id": previous.id if previous else None,
                                                              "reason": body.reason}, request)
@@ -213,6 +213,6 @@ def history(student_id: Optional[int] = None, limit: int = 100, p: Principal = D
         stmt = stmt.where(Allocation.student_id == student_id)
     rows = db.execute(stmt.order_by(Allocation.started_at.desc()).limit(min(limit, 500))).all()
     return [{
-        "id": a.id, "student_id": s.id, "student_name": s.user.full_name, "usn": s.usn, "mentor_id": m.id, "mentor_name": m.user.full_name,
+        "id": a.id, "student_id": s.id, "student_name": s.full_name, "usn": s.usn, "mentor_id": m.id, "mentor_name": m.user.full_name,
         "method": a.method, "reason": a.reason, "started_at": iso(a.started_at), "ended_at": iso(a.ended_at),
     } for a, s, m in rows]
