@@ -92,8 +92,22 @@ def clean_name(s: str, surname_first: bool = False) -> str:
     return " ".join(toks)
 
 
+# Assignment notes typed into mentor cells: keep only the current mentor's name.
+_OLD_NEW_RE = re.compile(r"(?is)\bold\s+mentor\b.*?\bnew(?:ly\s+assigned)?\s+mentor\b\s*[:\-]?")
+_PREVIOUS_RE = re.compile(r"(?is)[(\[]?\s*\b(?:previous|old|earlier|former)\s+mentor\b.*$")
+_LABEL_RE = re.compile(r"(?i)^\s*(?:(?:newly\s+)?(?:assigned|allocated)\s+|new\s+|current\s+)?mentor\b(?:\s+name\b)?\s*(?:is\b\s*)?[:\-]?\s*")
+
+
+def strip_mentor_labels(s: str) -> str:
+    """'Newly Assigned Mentor: Dr. A B Previous Mentor Dr. C D' -> 'Dr. A B'."""
+    s = _OLD_NEW_RE.sub(" ", s or "")
+    s = _PREVIOUS_RE.sub(" ", s)
+    s = _LABEL_RE.sub("", s.strip())
+    return s.strip(" :-,;()[]")
+
+
 def clean_mentor_names(s: str) -> list[str]:
-    parts = re.split(r"\s*/\s*|\s*&\s*|\s+and\s+", s or "")
+    parts = re.split(r"\s*/\s*|\s*&\s*|\s+and\s+", strip_mentor_labels(s))
     return [n for n in (clean_name(p) for p in parts) if n]
 
 

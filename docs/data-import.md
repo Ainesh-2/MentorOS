@@ -28,9 +28,17 @@ Code: `backend/app/data_import/`. Configuration: `backend/app/data_import/source
    name when that spelling was seen with exactly one email. Spelling variants are never
    matched automatically: they are *suggested* in `mentors_review.csv` for a person to
    approve, because the mentor email decides who gets mentor access on first sign-in.
+   Notes typed into mentor cells ("Newly Assigned Mentor: …", "Previous Mentor …",
+   "OLD MENTOR … NEW MENTOR …") are removed, so only the current mentor's name is kept.
+   A new mentor account is named after the spelling that agrees with its email: a sheet
+   typo gives way to the email's spelling, and a fuller name with a middle name is kept.
 8. **Load**: one transaction, `INSERT … ON CONFLICT`, in dependency order. Re-running the
    same files changes nothing. Existing accounts keep their role and name. A student
    re-assigned in the app keeps that mentor when the import is re-run.
+
+Departments: a branch code with no department creates one. If the demo data has a
+department with the same code, the import takes it over and tags it institutional, so
+removing the demo data later (Data & reports → *Remove demo data*) keeps it.
 
 Accounts: a mentor gets a `users` row (role `mentor`) from their email. A student gets one
 only with an official email (`official_email_domain`); others are loaded without an account

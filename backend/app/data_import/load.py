@@ -82,6 +82,12 @@ def load_plan(db: Session, plan: Plan, cfg: ImportConfig, *, actor_id: Optional[
     # departments
     codes = {s.branch for s in plan.students.values()} | {m.department for m in plan.mentors.values() if m.department}
     depts = {d.code.upper(): d for d in db.scalars(select(Department))}
+    for code in sorted(codes & set(depts)):
+        d = depts[code]
+        if d.is_synthetic:  # a demo department with the same code: real data now lives here, so it becomes institutional
+            d.is_synthetic, d.batch_id = False, batch.id
+            d.name = cfg.departments.get(code, d.name)
+            st["departments_adopted_from_demo"] += 1
     for code in sorted(codes - set(depts)):
         d = Department(code=code, name=cfg.departments.get(code, code), batch_id=batch.id)
         db.add(d)

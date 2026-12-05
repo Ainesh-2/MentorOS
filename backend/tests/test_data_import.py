@@ -15,13 +15,14 @@ from sqlalchemy.pool import StaticPool
 from backend.app.core.database import Base
 from backend.app.data_import.extract import extract_all
 from backend.app.data_import.load import load_plan
-from backend.app.data_import.mentors import MentorRef, MentorResolver, read_approvals
-from backend.app.data_import.normalize import name_key, parse_blob
+from backend.app.data_import.mentors import MentorRef, MentorResolver, canonical_name, email_name, read_approvals
+from backend.app.data_import.normalize import clean_mentor_names, name_key, parse_blob
 from backend.app.data_import.pipeline import academic_position, build_plan
 from backend.app.data_import.readers import Workbook
 from backend.app.data_import.service import adhoc_sources, prepare
 from backend.app.data_import.specs import detect_layout, load_config
-from backend.app.models import Allocation, Department, Mentor, MentorAlias, Student, User
+from backend.app.admin.demo_data import purge_synthetic
+from backend.app.models import Allocation, DataBatch, Department, Mentor, MentorAlias, Student, User
 
 TODAY = date(2026, 12, 5)
 
@@ -247,6 +248,38 @@ def test_existing_mentor_accounts_resolve_names():
     assert results[0].email == "neha.rane@college.test" and plans["neha.rane@college.test"].existing
 
 
+@pytest.mark.parametrize("raw,expected", [
+    ("Newly Assigned Mentor: Dr. Meena Kale Previous Mentor Dr. Arun Desai", ["Meena Kale"]),
+    ("Newly Assigned Mentor: Prof. Sam Roy", ["Sam Roy"]),
+    ("Mentor: Dr. Neha Rane", ["Neha Rane"]),
+    ("OLD MENTOR Dr. Arun Desai NEW MENTOR Prof. Meena Kale", ["Meena Kale"]),
+    ("Prof. Sam Roy (previous mentor: Dr. Arun Desai)", ["Sam Roy"]),
+    ("Mentore Rao", ["Mentore Rao"]),
+    ("Dr. Meena Kale / Prof. Sam Roy", ["Meena Kale", "Sam Roy"]),
+])
+def test_mentor_cells_lose_assignment_labels(raw, expected):
+    assert clean_mentor_names(raw) == expected
+
+
+def test_canonical_mentor_name_follows_the_email():
+    from collections import Counter
+    assert email_name("meena.kale@college.test") == "Meena Kale"
+    assert email_name("mk2@college.test") == "" and email_name("a.b@college.test") == ""
+    # a sheet typo gives way to the spelling in the email
+    assert canonical_name("shraddha.shah@college.test", Counter({"Sharaddha Shah": 9})) == "Shraddha Shah"
+    # a spelling that agrees with the email wins even when rarer
+    assert canonical_name("sonali.potadar@college.test", Counter({"Sonali Potdar": 9, "Sonali Potadar": 2})) == "Sonali Potadar"
+    # a fuller name (middle name) the email abbreviates is kept
+    assert canonical_name("rohit.gupta@college.test", Counter({"Rohit Kumar Gupta": 3})) == "Rohit Kumar Gupta"
+    # an address that is not a name falls back to the most common spelling
+    assert canonical_name("cs.office@college.test", Counter({"Anita Sharma": 4})) == "Anita Sharma"
+    refs = [MentorRef(["Newly Assigned Mentor: Sharaddha Shah"], "shraddha.shah@college.test", "", "AAA")]
+    refs[0].names = clean_mentor_names(refs[0].names[0])
+    _, plans, review = MentorResolver(refs).run()
+    assert plans["shraddha.shah@college.test"].full_name == "Shraddha Shah"
+    assert [r.spelling for r in review] == ["Sharaddha Shah"]
+
+
 # ── merge, quarantine and cohorts ───────────────────────────────────────────
 def plan_for(cfg, alumni="skip", approvals=None, **files):
     ext = extract_all(books(**files), cfg)
@@ -351,6 +384,55 @@ def test_load_is_idempotent_and_assigns_mentors(iso_db, cfg):
     assert alloc.method == "import" and alloc.academic_year == "2024-25" and alloc.ended_at is None
     dev = iso_db.scalar(select(Student).where(Student.usn == "1032240004"))
     assert iso_db.scalar(select(Allocation.needs_review).where(Allocation.student_id == dev.id))
+
+
+def test_import_into_demo_department_then_remove_demo_data(iso_db, cfg):
+    demo = DataBatch(label="synthetic-demo-test", kind="synthetic")
+    iso_db.add(demo)
+    iso_db.flush()
+    tag = {"is_synthetic": True, "batch_id": demo.id}
+    dept = Department(code="AAA", name="Demo Department", **tag)
+    iso_db.add(dept)
+    iso_db.flush()
+    hod = User(email="hod@demo.test", full_name="Demo Hod", role="hod", department_id=dept.id, **tag)
+    mu = User(email="mentor@demo.test", full_name="Demo Mentor", role="mentor", department_id=dept.id, **tag)
+    iso_db.add_all([hod, mu])
+    iso_db.flush()
+    dept.hod_user_id = hod.id
+    dm = Mentor(user_id=mu.id, department_id=dept.id, **tag)
+    iso_db.add(dm)
+    iso_db.flush()
+    iso_db.add(Student(usn="DEMO0001", full_name="Demo Student", department_id=dept.id, semester=3, mentor_id=dm.id, **tag))
+    iso_db.commit()
+
+    _, res = _load(iso_db, cfg, main=MAIN, side=SIDE)
+    assert res.stats["departments_adopted_from_demo"] == 1
+    iso_db.refresh(dept)
+    assert not dept.is_synthetic and dept.name == cfg.departments.get("AAA", "Demo Department")
+    real = (iso_db.scalar(select(func.count(Student.id))) - 1, iso_db.scalar(select(func.count(Mentor.id))) - 1)
+
+    counts = purge_synthetic(iso_db)
+    iso_db.commit()
+    assert counts["students"] == 1 and counts["mentors"] == 1 and counts["users"] == 2 and counts["departments"] == 0
+    assert iso_db.scalar(select(func.count(Student.id)).where(Student.is_synthetic.is_(True))) == 0
+    assert (iso_db.scalar(select(func.count(Student.id))), iso_db.scalar(select(func.count(Mentor.id)))) == real
+    assert iso_db.get(Department, dept.id) is not None
+    assert iso_db.scalar(select(func.count(DataBatch.id)).where(DataBatch.kind == "synthetic")) == 0
+    asha = iso_db.scalar(select(Student).where(Student.usn == "1032240001"))
+    assert asha.mentor is not None and asha.department_id == dept.id
+
+
+def test_remove_demo_data_keeps_a_demo_department_real_rows_use(iso_db):
+    dept = Department(code="ZZZ", name="Demo Z", is_synthetic=True)
+    iso_db.add(dept)
+    iso_db.flush()
+    iso_db.add(Student(usn="1032990001", full_name="Real Student", department_id=dept.id, semester=1))
+    iso_db.commit()
+    counts = purge_synthetic(iso_db)
+    iso_db.commit()
+    assert counts["departments_kept"] == 1 and counts["departments"] == 0
+    iso_db.refresh(dept)
+    assert dept.is_synthetic is False
 
 
 def test_blank_never_overwrites_and_staff_roles_are_kept(iso_db, cfg):

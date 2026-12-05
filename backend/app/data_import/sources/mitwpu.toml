@@ -18,7 +18,7 @@ program_years = { regular = 4, lateral = 3 }
 AIDS = "Artificial Intelligence & Data Science"
 CSBS = "Computer Science & Business Systems"
 CSE  = "Computer Science & Engineering"
-CSF  = "Computer Science & Engineering (Cyber Security & Forensics)"
+CSF  = "Cyber Security & Forensics"
 
 # When the same student appears in several sources, earlier tags win for that
 # group of fields. A blank value never overwrites a filled one. Sources whose

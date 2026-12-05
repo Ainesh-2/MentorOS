@@ -17,7 +17,7 @@ All endpoints except `/health*`, `/auth/config` and `/scoring/formula` require `
 | `/alerts` | list (scoped), `PATCH /{id}` acknowledge/resolve/reopen | staff |
 | `/allocation` | `GET /overview`, `POST /auto` (dry run or commit), `POST /assign`, `DELETE /students/{id}`, `PATCH /mentors/{id}` capacity, `GET /history` | HOD (own dept), admin |
 | `/analytics` | `GET /department`, `GET /institution` | HOD, admin |
-| `/admin` | users (create/update/provision login), departments, imports (CSV + templates + history), integrations (status/test/sync), exports (NAAC, students, at-risk, audit), `POST /scores/recompute`, audit log, batches + purge | admin (HOD: imports, exports, recompute in own dept) |
+| `/admin` | users (create/update/provision login), departments, imports (CSV + templates + history), integrations (status/test/sync), exports (NAAC, students, at-risk, audit), `POST /scores/recompute`, audit log, `POST /batches/purge-synthetic` (remove demo data) | admin (HOD: imports, exports, recompute in own dept) |
 | `/companion` | `POST /chat`, `GET/DELETE /history`, `GET /config` | all |
 | `/notifications` | list, mark read, mark all read | all |
 | `/ops` | `POST /bootstrap/{migrate,seed,provision}` (X-Ops-Token), `GET /cron/nightly` (Bearer CRON_SECRET) | operators |

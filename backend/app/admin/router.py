@@ -4,15 +4,15 @@ import csv
 import io
 import secrets
 import string
-from datetime import datetime, timezone
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, EmailStr, Field, field_validator
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from backend.app.admin.demo_data import CONFIRM_PHRASE, purge_synthetic
 from backend.app.admin.imports import TEMPLATES, Importer, parse_csv, template_csv
 from backend.app.core.audit import audit
 from backend.app.core.config import settings
@@ -23,7 +23,6 @@ from backend.app.integrations import connectors, supabase_admin
 from backend.app.integrations.registry import integrations_overview
 from backend.app.models import (
     AuditLog,
-    DataBatch,
     Department,
     ImportJob,
     IntegrationRun,
@@ -482,30 +481,16 @@ def audit_log(action: Optional[str] = None, limit: int = Query(default=100, ge=1
             for a, u in db.execute(stmt).all()]
 
 
-# ── provenance ─────────────────────────────────────────────────────────────
-@router.get("/batches")
-def batches(p: Principal = Depends(require_roles("admin")), db: Session = Depends(get_db)):
-    return [{"id": b.id, "label": b.label, "kind": b.kind, "description": b.description, "created_at": iso(b.created_at),
-             "students": db.scalar(select(func.count(Student.id)).where(Student.batch_id == b.id)) or 0,
-             "users": db.scalar(select(func.count(User.id)).where(User.batch_id == b.id)) or 0}
-            for b in db.scalars(select(DataBatch).order_by(DataBatch.id))]
-
-
+# ── demo data ──────────────────────────────────────────────────────────────
 @router.post("/batches/purge-synthetic")
-def purge_synthetic(body: PurgeIn, request: Request, p: Principal = Depends(require_roles("admin")), db: Session = Depends(get_db)):
-    """Remove every synthetic row. Institutional data is untouched. Requires
-    typing the confirmation phrase. The acting admin must be a real account."""
-    if body.confirm != "PURGE SYNTHETIC DATA":
-        raise bad_request("Type PURGE SYNTHETIC DATA to confirm")
+def purge_synthetic_data(body: PurgeIn, request: Request, p: Principal = Depends(require_roles("admin")), db: Session = Depends(get_db)):
+    """Remove every synthetic (demo) row. Institutional data is untouched.
+    Requires typing the confirmation phrase; the acting admin must be a real account."""
+    if body.confirm != CONFIRM_PHRASE:
+        raise bad_request(f"Type {CONFIRM_PHRASE} to confirm")
     if p.user.is_synthetic:
-        raise forbidden("Demo accounts cannot purge demo data. Sign in with an institutional admin account.")
-    counts = {}
-    for model in (Student, Mentor):
-        counts[model.__tablename__] = db.execute(delete(model).where(model.is_synthetic.is_(True))).rowcount
-    counts["users"] = db.execute(delete(User).where(User.is_synthetic.is_(True))).rowcount
-    counts["subjects"] = db.execute(delete(Subject).where(Subject.is_synthetic.is_(True))).rowcount
-    counts["departments"] = db.execute(delete(Department).where(Department.is_synthetic.is_(True))).rowcount
-    db.execute(delete(DataBatch).where(DataBatch.kind == "synthetic"))
+        raise forbidden("Demo accounts cannot remove demo data. Sign in with an institutional admin account.")
+    counts = purge_synthetic(db)
     db.commit()
     audit(db, p.id, "purge_synthetic", "data_batch", None, counts, request)
-    return {"ok": True, "deleted": counts, "at": datetime.now(timezone.utc).isoformat()}
+    return {"ok": True, "deleted": counts}

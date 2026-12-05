@@ -83,7 +83,7 @@ export function AllocationImport() {
   }, { onSuccess: (r) => setResult(r) });
   const commit = useAction(() => api.post<ImportResponse>("/admin/allocation-import/commit", form()), {
     success: (r) => `Imported ${n(r.stats.students)} students and ${n(r.stats.allocations)} allocations`,
-    invalidate: [...STAFF_INVALIDATE, ["imports"], ["institution"], ["batches"]],
+    invalidate: [...STAFF_INVALIDATE, ["imports"], ["institution"]],
     onSuccess: (r) => { setResult(r); setConfirm(false); },
   });
 

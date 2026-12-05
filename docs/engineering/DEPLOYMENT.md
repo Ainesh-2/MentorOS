@@ -50,7 +50,7 @@ Connecting the Vercel project to the GitHub repository (Vercel → Project → S
 ## Going live with real data
 
 1. Create institutional admin accounts (People → Add person) and sign in with one of them.
-2. Data → *Purge synthetic data* (requires an institutional admin; demo accounts cannot purge).
+2. Data & reports → *Remove demo data…* (requires an institutional admin; demo accounts cannot do it). Do this before the first real import.
 3. Import departments' rosters, then attendance, results, LMS and placement CSVs (or configure connectors).
 4. Set `ALLOWED_EMAIL_DOMAINS` to the institute's domain(s) and optionally enable Google OAuth.
 5. Rotate `OPS_TOKEN` (or unset it to disable bootstrap endpoints) and `DEMO_ACCOUNT_PASSWORD`.

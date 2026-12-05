@@ -13,6 +13,7 @@ access on first Google sign-in.
 from __future__ import annotations
 
 import difflib
+import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from typing import Optional
@@ -72,6 +73,36 @@ class ReviewRow:
                 "status": self.status, "mentor_email": self.mentor_email, "mentor_name": self.mentor_name,
                 "suggested_email": self.suggested_email, "suggested_name": self.suggested_name, "similarity": self.similarity,
                 "notes": self.notes, "approve": "", "approved_email": ""}
+
+
+def email_name(email: str) -> str:
+    """'shraddha.shah@x.edu' -> 'Shraddha Shah'; '' when the address is not
+    shaped like a name (initials, digits, a single token)."""
+    toks = [t for t in re.split(r"[._\-+]+|\d+", email.split("@")[0]) if t]
+    if len(toks) >= 2 and all(t.isalpha() and len(t) >= 2 for t in toks):
+        return " ".join(t.capitalize() for t in toks)
+    return ""
+
+
+def canonical_name(email: str, spellings: Counter) -> str:
+    """The display name for a mentor matched by email. The email is the
+    identity, so a spelling that agrees with it wins; a near-identical spelling
+    (a typo in the sheet) gives way to the email's spelling; a fuller name the
+    email abbreviates (middle name) is kept."""
+    derived = email_name(email)
+    if not spellings:
+        return derived or email.split("@")[0]
+    common = spellings.most_common(1)[0][0]
+    if not derived:
+        return common
+    dk = name_key(derived)
+    best = max(spellings, key=lambda n: (difflib.SequenceMatcher(None, name_key(n), dk).ratio(), spellings[n]))
+    bk = name_key(best)
+    if bk == dk or (names_match(bk, dk) and len(bk.split()) > len(dk.split())):
+        return best
+    if len(bk.split()) == len(dk.split()) and difflib.SequenceMatcher(None, bk, dk).ratio() >= 0.8:
+        return derived
+    return common
 
 
 def read_approvals(rows: list[dict]) -> dict[str, str]:
@@ -152,7 +183,7 @@ class MentorResolver:
                 self.email_branches[res.email][r.branch] += 1
         for e, p in plans.items():
             seen = self.email_names.get(e) or p.spellings
-            p.full_name = self.known.get(e) or (seen.most_common(1)[0][0] if seen else e.split("@")[0])
+            p.full_name = self.known.get(e) or canonical_name(e, seen)
             p.phone = self.email_phones[e].most_common(1)[0][0] if self.email_phones[e] else ""
             p.department = self.email_branches[e].most_common(1)[0][0] if self.email_branches[e] else ""
         review = self._review(spell_stats, plans)

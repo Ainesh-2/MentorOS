@@ -279,6 +279,11 @@ def test_synthetic_admin_cannot_purge(as_admin):
     assert r.status_code == 403
 
 
+def test_purge_requires_confirmation_phrase(as_admin):
+    r = as_admin.post("/api/v1/admin/batches/purge-synthetic", json={"confirm": "yes"})
+    assert r.status_code == 400
+
+
 def test_integrations_listing(as_admin):
     data = as_admin.get("/api/v1/admin/integrations").json()
     keys = {i["key"] for i in data["integrations"]}
