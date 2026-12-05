@@ -104,15 +104,25 @@ class Mentor(Base, TimestampMixin, ProvenanceMixin):
 
 
 class Student(Base, TimestampMixin, ProvenanceMixin):
+    """A student profile. `usn` holds the university PRN. A student may exist
+    before they have a sign-in account (`user_id` is null until an official
+    email is known), so name and contact details live on this row."""
+
     __tablename__ = "students"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False)
+    user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=True)
     usn: Mapped[str] = mapped_column(String(32), unique=True, nullable=False, index=True)
+    full_name: Mapped[str] = mapped_column(String(160), nullable=False)
     department_id: Mapped[int] = mapped_column(ForeignKey("departments.id", ondelete="RESTRICT"), nullable=False, index=True)
     mentor_id: Mapped[Optional[int]] = mapped_column(ForeignKey("mentors.id", ondelete="SET NULL"), index=True)
     semester: Mapped[int] = mapped_column(Integer, nullable=False)
-    section: Mapped[Optional[str]] = mapped_column(String(4))
+    section: Mapped[Optional[str]] = mapped_column(String(16))  # division
+    roll_no: Mapped[Optional[str]] = mapped_column(String(32))
+    cohort_year: Mapped[Optional[str]] = mapped_column(String(9))  # intake cohort, e.g. 2023-24
+    phone: Mapped[Optional[str]] = mapped_column(String(32))
+    email_personal: Mapped[Optional[str]] = mapped_column(String(255))
+    email_official: Mapped[Optional[str]] = mapped_column(String(255))
     admission_year: Mapped[Optional[int]] = mapped_column(Integer)
     date_of_birth: Mapped[Optional[date]] = mapped_column(Date)
     gender: Mapped[Optional[str]] = mapped_column(String(16))
@@ -138,17 +148,46 @@ class Student(Base, TimestampMixin, ProvenanceMixin):
     score_delta: Mapped[Optional[float]] = mapped_column(Float)  # vs previous computation
     score_updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
-    user: Mapped[User] = relationship(back_populates="student_profile")
+    user: Mapped[Optional[User]] = relationship(back_populates="student_profile")
     department: Mapped[Department] = relationship()
     mentor: Mapped[Optional[Mentor]] = relationship(back_populates="students")
     consents: Mapped[list["StudentConsent"]] = relationship(back_populates="student", cascade="all, delete-orphan")
     placement_profile: Mapped[Optional["PlacementProfile"]] = relationship(back_populates="student", uselist=False, cascade="all, delete-orphan")
+
+    # Convenience accessors that work whether or not the student has an account.
+    @property
+    def email(self) -> Optional[str]:
+        return self.email_official or (self.user.email if self.user else None) or self.email_personal
+
+    @property
+    def avatar_url(self) -> Optional[str]:
+        return self.user.avatar_url if self.user else None
+
+    @property
+    def has_login(self) -> bool:
+        return bool(self.user and self.user.auth_user_id)
 
     __table_args__ = (
         CheckConstraint("semester between 1 and 10", name="semester"),
         CheckConstraint("risk_category in ('green','amber','coral','insufficient_data')", name="risk"),
         CheckConstraint("status in ('active','on_leave','graduated','withdrawn')", name="status"),
     )
+
+
+class MentorAlias(Base, TimestampMixin):
+    """An approved spelling of a mentor's name as it appears in source sheets
+    (normalised: lower-case, titles and punctuation removed). Imports resolve
+    mentors by email first, then by these aliases."""
+
+    __tablename__ = "mentor_aliases"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    alias: Mapped[str] = mapped_column(String(160), unique=True, nullable=False)
+    mentor_id: Mapped[int] = mapped_column(ForeignKey("mentors.id", ondelete="CASCADE"), nullable=False, index=True)
+    approved_by: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    approved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    mentor: Mapped[Mentor] = relationship()
 
 
 class StudentConsent(Base):

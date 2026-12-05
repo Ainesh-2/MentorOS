@@ -15,7 +15,7 @@ MentorOS is a mentoring and early-warning platform for engineering institutes. I
 | **Student** | Score gauge + weekly signal trace, pillar breakdown, what-if simulator, subject attendance (“attend N more / can skip N”), SGPA + internals, LMS activity, placement profile + resume upload, mentoring notes & action items, profile and DPDP consent controls |
 | **Mentor** | *Today* desk: attention queue, agenda, session notebook; roster with micro-traces; Student 360; meeting requests → confirm → log (topics, action items, mood, private notes); alert acknowledgement/resolution |
 | **HOD** | Department analytics (cohort strata over time, semester × band heatmap, score histogram, subject difficulty, mentor workload & coverage, placement funnel), risk-prioritised allocation with dry-run preview, imports & NAAC/NBA exports |
-| **Admin** | Institution overview, people & sign-in provisioning, departments, data imports/connectors, exports, integrations health, provenance (synthetic vs institutional), audit log |
+| **Admin** | Institution overview, people & sign-in provisioning, departments, data imports/connectors, exports, integrations health, audit log |
 | **Everyone** | AI Companion grounded in live data the role may see (optional LLM voice), ⌘K command palette, notifications, paper / night-shift themes, mobile layout |
 
 ## The score
@@ -43,7 +43,7 @@ Supabase    PostgreSQL (source of truth) · Auth (email/password, Google optiona
 - **Auth:** the SPA signs in with Supabase Auth; the API verifies the access token (HS256 secret, JWKS or Auth API fallback) and resolves the role **from the database** — never from the client. Accounts are only created by admins.
 - **Permissions:** admin → everything · HOD → their department · mentor → their mentees · student → themselves. Out-of-scope records return 404, not 403.
 - **Data access:** only through the API. Every table has RLS enabled with no policies, and `anon`/`authenticated` privileges are revoked, so the Supabase Data API exposes nothing.
-- **Provenance:** every row carries `is_synthetic` + `batch_id`; the demo batch can be purged in one action without touching institutional data.
+- **Provenance:** every row carries `is_synthetic` + `batch_id`; the demo data can be removed in one action (Data & reports → *Remove demo data*) without touching institutional data.
 - **Jobs:** Vercel Cron calls `/api/v1/ops/cron/nightly` (02:00 IST) to recompute scores and run risk rules. Celery/Redis are optional for self-hosting.
 
 ## Run locally

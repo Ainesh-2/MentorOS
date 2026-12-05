@@ -227,17 +227,19 @@ def build_overview(db: Session, student: Student, viewer: Principal) -> dict:
         select(RiskAlert).where(RiskAlert.student_id == sid).order_by(RiskAlert.status != "open", RiskAlert.created_at.desc())
     ).all()
 
-    user = student.user
+    user = student.user  # None for imported students who have no sign-in account yet
     dept: Department = student.department
     profile = {
-        "id": student.id, "user_id": user.id, "usn": student.usn, "name": user.full_name, "email": user.email,
-        "phone": user.phone, "avatar_url": user.avatar_url, "department": {"id": dept.id, "code": dept.code, "name": dept.name},
-        "semester": student.semester, "section": student.section, "admission_year": student.admission_year,
+        "id": student.id, "user_id": student.user_id, "usn": student.usn, "name": student.full_name, "email": student.email,
+        "phone": student.phone or (user.phone if user else None), "avatar_url": student.avatar_url,
+        "department": {"id": dept.id, "code": dept.code, "name": dept.name},
+        "semester": student.semester, "section": student.section, "roll_no": student.roll_no, "cohort_year": student.cohort_year,
+        "admission_year": student.admission_year,
         "gender": student.gender, "home_city": student.home_city, "hostel_resident": student.hostel_resident,
         "guardian_name": student.guardian_name, "guardian_phone": student.guardian_phone, "guardian_email": student.guardian_email,
         "bio": student.bio, "interests": student.interests or [], "status": student.status, "is_under_18": student.is_under_18,
         "date_of_birth": iso(student.date_of_birth) if (staff or viewer.student_id == sid) else None,
-        "is_synthetic": student.is_synthetic, "has_login": bool(user.auth_user_id), "last_login_at": iso(user.last_login_at),
+        "is_synthetic": student.is_synthetic, "has_login": student.has_login, "last_login_at": iso(user.last_login_at) if user else None,
     }
     return {
         "profile": profile,
@@ -312,7 +314,7 @@ def list_rows(db: Session, students: list[Student]) -> list[dict]:
     for s in students:
         m = mentors.get(s.mentor_id) if s.mentor_id else None
         rows.append({
-            "id": s.id, "usn": s.usn, "name": s.user.full_name, "email": s.user.email, "avatar_url": s.user.avatar_url,
+            "id": s.id, "usn": s.usn, "name": s.full_name, "email": s.email, "avatar_url": s.avatar_url,
             "department": s.department.code, "department_id": s.department_id, "semester": s.semester, "section": s.section,
             "mentor": {"id": m.id, "name": m.user.full_name} if m else None,
             "score": s.success_score, "band": s.risk_category, "delta": s.score_delta, "attendance_pct": s.attendance_pct,
@@ -320,7 +322,7 @@ def list_rows(db: Session, students: list[Student]) -> list[dict]:
             "open_alerts": open_alerts.get(s.id, 0), "high_alerts": high_alerts.get(s.id, 0),
             "last_meeting_at": iso(last_meet.get(s.id)), "next_meeting_at": iso(next_meet.get(s.id)),
             "sparkline": [v for v in spark.get(s.id, []) if v is not None][-8:],
-            "has_login": bool(s.user.auth_user_id), "is_synthetic": s.is_synthetic,
+            "has_login": s.has_login, "is_synthetic": s.is_synthetic,
         })
     return rows
 

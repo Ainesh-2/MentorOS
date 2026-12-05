@@ -4,17 +4,17 @@ import { motion } from "motion/react";
 import { CircleAlert, CircleCheck, Download, FileSpreadsheet, RefreshCw, Trash2, UploadCloud } from "lucide-react";
 import { api, download } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { cn, date, relative } from "@/lib/format";
-import { STAFF_INVALIDATE, useAction } from "@/lib/queries";
+import { cn, relative } from "@/lib/format";
+import { STAFF_INVALIDATE, useAction, useInstitution } from "@/lib/queries";
 import { Badge, Button, EASE, Field, Input, PageHeader, Reveal, Sheet } from "@/ui/core";
 import { Dialog } from "@/ui/overlay";
+import { AllocationImport } from "@/features/imports/AllocationImport";
 
 interface Template { kind: string; columns: string[]; description: string }
 interface ImportResult { kind: string; row_count: number; success_count: number; created: number; updated: number; error_count: number; error_log: { row: number; column: string; reason: string }[]; status: string; recomputed: number }
 interface Job { id: number; kind: string; source: string; filename: string | null; row_count: number; success_count: number; status: string; created_at: string; created_by: string | null }
-interface Batch { id: number; label: string; kind: string; description: string | null; created_at: string; students: number; users: number }
 
-const KIND_LABEL: Record<string, string> = { students: "Student roster", attendance: "Attendance", marks: "Internal marks", results: "Semester results (SGPA)", lms: "LMS activity", placement: "Placement profiles" };
+const KIND_LABEL: Record<string, string> = { mentor_allocation: "Mentor allocation", students: "Student roster", attendance: "Attendance", marks: "Internal marks", results: "Semester results (SGPA)", lms: "LMS activity", placement: "Placement profiles" };
 
 function Importer() {
   const [kind, setKind] = useState("attendance");
@@ -69,30 +69,31 @@ function Importer() {
   );
 }
 
-function Provenance() {
-  const [purge, setPurge] = useState(false);
+const PURGE_PHRASE = "PURGE SYNTHETIC DATA";
+
+/** Admin-only: shown while demo data is present, gone once it has been removed. */
+function RemoveDemoData() {
+  const [open, setOpen] = useState(false);
   const [phrase, setPhrase] = useState("");
-  const batches = useQuery({ queryKey: ["batches"], queryFn: () => api.get<Batch[]>("/admin/batches") });
-  const go = useAction(() => api.post("/admin/batches/purge-synthetic", { confirm: phrase }), { success: "Synthetic data purged", invalidate: [["batches"], ["institution"], ["students"]], onSuccess: () => setPurge(false) });
+  const inst = useInstitution();
+  const demo = inst.data?.batches.find((b) => b.kind === "synthetic");
+  const go = useAction(() => api.post("/admin/batches/purge-synthetic", { confirm: phrase }), {
+    success: "Demo data removed", invalidate: [...STAFF_INVALIDATE, ["institution"], ["imports"]],
+    onSuccess: () => { setOpen(false); setPhrase(""); },
+  });
+  if (!demo) return null;
   return (
-    <Sheet label="Provenance" title="Data batches">
-      <p className="text-sm text-graphite">Synthetic demo rows are tagged at the row level and can be removed in one step without touching institutional records.</p>
-      <ul className="mt-4 space-y-2">
-        {batches.data?.map((b) => (
-          <li key={b.id} className="flex flex-wrap items-center gap-3 rounded-md bg-paper-deep/50 px-4 py-3 hairline">
-            <Badge tone={b.kind === "synthetic" ? "watch" : "thrive"}>{b.kind}</Badge>
-            <span className="font-mono text-xs">{b.label}</span>
-            <span className="text-xs text-graphite">{b.students} students · {b.users} users · {date(b.created_at)}</span>
-          </li>
-        ))}
-        {!batches.data?.length && <li className="text-sm text-graphite">No batches recorded.</li>}
-      </ul>
-      <Button className="mt-4" variant="ghost" icon={<Trash2 size={15} />} onClick={() => setPurge(true)}>Purge synthetic data…</Button>
-      <Dialog open={purge} onOpenChange={setPurge} title="Purge synthetic data" description="Deletes every row tagged synthetic (including demo accounts). Requires an institutional admin account."
-        footer={<><Button variant="ghost" onClick={() => setPurge(false)}>Cancel</Button><Button variant="danger" disabled={phrase !== "PURGE SYNTHETIC DATA"} loading={go.isPending} onClick={() => go.mutate(undefined)}>Purge</Button></>}>
-        <Field label="Type PURGE SYNTHETIC DATA to confirm"><Input value={phrase} onChange={(e) => setPhrase(e.target.value)} /></Field>
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-paper-deep/50 px-4 py-3 hairline">
+        <span className="text-sm text-graphite">This deployment still contains demo data ({demo.students} demo students). Remove it before importing real records.</span>
+        <Button variant="ghost" icon={<Trash2 size={15} />} onClick={() => setOpen(true)}>Remove demo data…</Button>
+      </div>
+      <Dialog open={open} onOpenChange={setOpen} title="Remove demo data"
+        description="Deletes every demo student, mentor, account, subject and department, with their meetings, scores and notifications. Institutional records are not touched. This cannot be undone."
+        footer={<><Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button><Button variant="danger" disabled={phrase !== PURGE_PHRASE} loading={go.isPending} onClick={() => go.mutate(undefined)}>Remove demo data</Button></>}>
+        <Field label={`Type ${PURGE_PHRASE} to confirm`}><Input value={phrase} onChange={(e) => setPhrase(e.target.value)} /></Field>
       </Dialog>
-    </Sheet>
+    </>
   );
 }
 
@@ -139,7 +140,8 @@ export default function DataReports() {
           </Sheet>
         </div>
       </div>
-      {isAdmin && <Reveal className="mt-4"><Provenance /></Reveal>}
+      <Reveal className="mt-4"><AllocationImport /></Reveal>
+      {isAdmin && <Reveal className="mt-4"><RemoveDemoData /></Reveal>}
     </>
   );
 }
