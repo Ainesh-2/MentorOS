@@ -9,6 +9,7 @@ from backend.app.features.availability import (
 )
 from backend.app.integrations import llm
 from backend.app.models import Department, Mentor, Student, User
+from backend.tests.conftest import as_student
 
 
 INSTITUTIONAL_FEATURES = (
@@ -179,12 +180,12 @@ def test_student_and_mentor_feature_apis_return_503_when_data_is_unavailable(
         unavailable,
     )
 
+    # Students can create their first placement profile even before launch.
     placement = as_student.put(
         "/api/v1/students/me/placement",
         json={"skills": ["Python"]},
     )
-    assert placement.status_code == 503
-    assert placement.json()["error"]["code"] == "feature_unavailable"
+    assert placement.status_code == 200
 
     student_id = as_student.get("/api/v1/auth/me").json()["student_id"]
     score = as_student.get(f"/api/v1/scoring/students/{student_id}")
