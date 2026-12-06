@@ -257,6 +257,7 @@ export interface Paged<T> {
 }
 
 export interface MentorDashboard {
+  risk_insights_available: boolean;
   mentor: { id: number; name: string; designation: string; department: string; max_mentees: number; specialization: string | null };
   kpis: {
     mentees: number;
