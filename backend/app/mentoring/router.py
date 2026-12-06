@@ -108,7 +108,7 @@ def _meeting_names(db: Session, meetings: list[Meeting]) -> dict:
     sids = {m.student_id for m in meetings}
     mids = {m.mentor_id for m in meetings}
     students = {sid: (name, usn, band) for sid, name, usn, band in db.execute(
-        select(Student.id, User.full_name, Student.usn, Student.risk_category).join(User, User.id == Student.user_id).where(Student.id.in_(sids)))}
+        select(Student.id, Student.full_name, Student.usn, Student.risk_category).where(Student.id.in_(sids)))}
     mentors = {mid: name for mid, name in db.execute(
         select(Mentor.id, User.full_name).join(User, User.id == Mentor.user_id).where(Mentor.id.in_(mids)))}
     return {
@@ -378,7 +378,7 @@ def list_alerts(
     p: Principal = Depends(require_roles("mentor", "hod", "admin")),
     db: Session = Depends(get_db),
 ):
-    stmt = scope_students(select(RiskAlert, Student, User).join(Student, Student.id == RiskAlert.student_id).join(User, User.id == Student.user_id), p)
+    stmt = scope_students(select(RiskAlert, Student).join(Student, Student.id == RiskAlert.student_id), p)
     if status == "active":
         stmt = stmt.where(RiskAlert.status != "resolved")
     elif status != "all":
@@ -389,8 +389,8 @@ def list_alerts(
         stmt = stmt.where(RiskAlert.student_id == student_id)
     rows = db.execute(stmt.order_by(RiskAlert.created_at.desc()).limit(limit)).all()
     sev = {"high": 0, "medium": 1, "low": 2}
-    out = [dict(alert_dict(a), student_name=u.full_name, student_usn=s.usn, student_band=s.risk_category, student_score=s.success_score)
-           for a, s, u in rows]
+    out = [dict(alert_dict(a), student_name=s.full_name, student_usn=s.usn, student_band=s.risk_category, student_score=s.success_score)
+           for a, s in rows]
     out.sort(key=lambda a: (a["status"] == "resolved", sev.get(a["severity"], 3)))
     return out
 
@@ -421,7 +421,7 @@ def broadcast_high_alerts(db: Session, alerts: list[RiskAlert]) -> None:
         st = db.get(Student, a.student_id)
         if st and st.mentor_id:
             mentor = db.get(Mentor, st.mentor_id)
-            notify(db, [mentor.user], kind="risk_alert", title=f"High risk: {st.user.full_name}", body=a.detail,
+            notify(db, [mentor.user], kind="risk_alert", title=f"High risk: {st.full_name}", body=a.detail,
                    link=f"/mentor/students/{st.id}")
         post_webhook(f"MentorOS high-risk alert · {st.usn if st else a.student_id}: {a.title}")
 

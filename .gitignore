@@ -72,3 +72,7 @@ docs/*
 !docs/engineering/
 PDFs/
 .vercel
+
+# Institutional source data (student/parent personal data) - never commit
+data/
+.env*

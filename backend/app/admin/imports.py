@@ -232,15 +232,18 @@ class Importer:
             user = User(email=email, full_name=_req(row, "full_name"), role="student", department_id=dept.id, phone=row.get("phone") or None)
             self.db.add(user)
             self.db.flush()
-            st = Student(user_id=user.id, usn=usn, department_id=dept.id, semester=semester)
+            st = Student(user_id=user.id, usn=usn, full_name=user.full_name, department_id=dept.id, semester=semester, email_official=email)
             self.db.add(st)
             res.created += 1
         else:
-            st.user.full_name = row.get("full_name") or st.user.full_name
+            st.full_name = row.get("full_name") or st.full_name
             st.department_id = dept.id
-            st.user.department_id = dept.id
             st.semester = semester
+            if st.user is not None:
+                st.user.full_name = st.full_name
+                st.user.department_id = dept.id
             res.updated += 1
+        st.phone = row.get("phone") or st.phone
         st.section = row.get("section") or st.section
         st.guardian_name = row.get("guardian_name") or st.guardian_name
         st.guardian_phone = row.get("guardian_phone") or st.guardian_phone

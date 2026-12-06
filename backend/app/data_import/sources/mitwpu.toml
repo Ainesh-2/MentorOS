@@ -1,0 +1,289 @@
+# MentorOS import configuration for MIT-WPU mentor/mentee sheets.
+#
+# How to add a new sheet: copy a [[source]] block, set file (a fragment of the
+# file name, lower-case letters and digits only), sheet, branch, cohort and the
+# column letters. If you leave out `columns`, the layout is detected from the
+# header text; run `import_data.py --draft-spec <file>` to see what is detected.
+# No personal data belongs in this file: it only describes sheet layouts.
+
+[institution]
+official_email_domain = "mitwpu.edu.in"   # student emails on this domain become the sign-in email
+prn_digits = 10
+# Years from the intake cohort until a student graduates. Lateral entrants
+# (diploma holders) join in the second year, so they finish one year sooner.
+program_years = { regular = 4, lateral = 3 }
+
+# Created if missing; existing departments keep their names.
+[departments]
+AIDS = "Artificial Intelligence & Data Science"
+CSBS = "Computer Science & Business Systems"
+CSE  = "Computer Science & Engineering"
+CSF  = "Cyber Security & Forensics"
+
+# When the same student appears in several sources, earlier tags win for that
+# group of fields. A blank value never overwrites a filled one. Sources whose
+# tag is not listed rank after the listed ones.
+[merge]
+allocation = ["ALLfile", "AIDSfile"]   # the mentor comes from one source as a whole
+identity   = ["ALLfile", "AIDSfile"]   # name, division, roll number
+contact    = ["AIDSfile", "ALLfile"]   # student/parent phone and email
+
+# Extra header keywords for automatic layout detection (added to the built-in ones).
+[detect]
+prn = ["prn number"]
+
+[[source]]
+id = "aids-2023-24-allfile"
+file = "mentormenteeallocationallyears"
+sheet = "2023-2024"
+branch = "AIDS"
+cohort = "2023-24"
+tag = "ALLfile"
+first_row = 4
+columns = { prn = "E", student_name = ["F"], mentor_name = ["G"], mentor_phone = ["H"], mentor_email = ["I"] }
+
+[[source]]
+id = "aids-2024-25-allfile"
+file = "mentormenteeallocationallyears"
+sheet = "2024-2025"
+branch = "AIDS"
+cohort = "2024-25"
+tag = "ALLfile"
+first_row = 4
+columns = { prn = "E", student_name = ["F"], mentor_name = ["G"], mentor_phone = ["H"], mentor_email = ["I"] }
+
+[[source]]
+id = "aids-2025-26-allfile"
+file = "mentormenteeallocationallyears"
+sheet = "2025-2026"
+branch = "AIDS"
+cohort = "2025-26"
+tag = "ALLfile"
+first_row = 4
+columns = { prn = "E", student_name = ["F"], mentor_name = ["G"], mentor_phone = ["H"], mentor_email = ["I"] }
+
+[[source]]
+id = "aids-2026-27-allfile"
+file = "mentormenteeallocationallyears"
+sheet = "2026-2027"
+branch = "AIDS"
+cohort = "2026-27"
+tag = "ALLfile"
+first_row = 2
+columns = { prn = "B", student_name = ["C"], division = "E", student_phone = "F", parent_phone = "I", student_email = ["G", "H"], parent_email = ["J"], mentor_name = ["K"], mentor_phone = ["L"], mentor_email = ["M"] }
+
+[[source]]
+id = "aids-2026-27-allfile-diploma"
+file = "mentormenteeallocationallyears"
+sheet = "2026-2027(Diploma)"
+branch = "AIDS"
+cohort = "2026-27"
+tag = "ALLfile"
+entry = "lateral"
+label = "Diploma"
+first_row = 2
+note = "diploma_lateral_entry_sheet"
+columns = { prn = "B", student_name = ["C"], division = "E", student_phone = "F", parent_phone = "I", student_email = ["G", "H"], parent_email = ["J"], mentor_name = ["K"], mentor_phone = ["L"], mentor_email = ["M"] }
+
+[[source]]
+id = "aids-2021-22-aidsfile"
+file = "aidsmentorallocation"
+sheet = "21-22"
+branch = "AIDS"
+cohort = "2021-22"
+tag = "AIDSfile"
+first_row = 5
+columns = { prn = "B", student_name = ["C"], student_phone = "D", parent_phone = "F", student_email = ["E"], parent_email = ["G"], mentor_name = ["H"], mentor_phone = ["I"], mentor_email = ["J"] }
+
+[[source]]
+id = "aids-2022-23-aidsfile"
+file = "aidsmentorallocation"
+sheet = "22-23"
+branch = "AIDS"
+cohort = "2022-23"
+tag = "AIDSfile"
+first_row = 2
+surname_first = true
+columns = { prn = "D", student_name = ["F"], division = "B", roll_no = "E", student_phone = "G", parent_phone = "J", student_email = ["H", "I"], parent_email = ["K"], mentor_name = ["O"], mentor_phone = ["Q"], mentor_email = ["P"] }
+
+[[source]]
+id = "aids-2023-24-aidsfile"
+file = "aidsmentorallocation"
+sheet = "23-24"
+branch = "AIDS"
+cohort = "2023-24"
+tag = "AIDSfile"
+first_row = 2
+columns = { prn = "D", student_name = ["E", "F", "G"], division = "B", student_phone = "H", parent_phone = "J", student_email = ["I"], parent_email = ["K"], mentor_name = ["O"], mentor_phone = ["Q"], mentor_email = ["P"] }
+
+[[source]]
+id = "aids-2024-25-aidsfile"
+file = "aidsmentorallocation"
+sheet = "24-25"
+branch = "AIDS"
+cohort = "2024-25"
+tag = "AIDSfile"
+first_row = 2
+columns = { prn = "B", student_name = ["D"], division = "E", student_phone = "G", student_email = ["F"], mentor_blob = "H" }
+
+[[source]]
+id = "aids-2025-26-aidsfile"
+file = "aidsmentorallocation"
+sheet = "25-26"
+branch = "AIDS"
+cohort = "2025-26"
+tag = "AIDSfile"
+first_row = 3
+columns = { prn = "A", student_name = ["C"], division = "D", mentor_blob = "E" }
+
+[[source]]
+id = "csbs-2021-22-csbsfile"
+file = "csbs202122"
+sheet = "CSBS"
+branch = "CSBS"
+cohort = "2021-22"
+tag = "CSBSfile"
+first_row = 6
+surname_first = true
+columns = { prn = "B", student_name = ["C"], student_phone = "D", parent_phone = "F", student_email = ["E"], parent_email = ["G"], mentor_name = ["H"], mentor_phone = ["I"], mentor_email = ["J"] }
+
+[[source]]
+id = "csbs-2022-23-csbsfile"
+file = "csbs202223"
+sheet = "CSBS (Batch 2022-23)"
+branch = "CSBS"
+cohort = "2022-23"
+tag = "CSBSfile"
+first_row = 5
+surname_first = true
+columns = { prn = "B", student_name = ["C"], student_phone = "D", parent_phone = "F", student_email = ["E"], parent_email = ["G"], mentor_name = ["H"], mentor_phone = ["I"], mentor_email = ["J"] }
+
+[[source]]
+id = "csbs-2023-24-csbsfile"
+file = "csbs202324"
+sheet = "CSBS Batch(2023-24)"
+branch = "CSBS"
+cohort = "2023-24"
+tag = "CSBSfile"
+first_row = 5
+columns = { prn = "B", student_name = ["C", "D", "E"], student_phone = "F", parent_phone = "H", student_email = ["G"], parent_email = ["I"], mentor_name = ["J"], mentor_phone = ["L"], mentor_email = ["K"] }
+
+[[source]]
+id = "cse-2022-23-csefile"
+file = "btechcse"
+sheet = "22-23"
+branch = "CSE"
+cohort = "2022-23"
+tag = "CSEfile"
+first_row = 2
+surname_first = true
+columns = { prn = "C", student_name = ["D"], roll_no = "B", student_phone = "E", parent_phone = "G", student_email = ["F"], parent_email = ["H"], mentor_name = ["J", "K"], mentor_email = ["L"] }
+
+[[source]]
+id = "cse-2023-24-csefile"
+file = "btechcse"
+sheet = "23-24"
+branch = "CSE"
+cohort = "2023-24"
+tag = "CSEfile"
+first_row = 2
+columns = { prn = "C", student_name = ["D", "E", "F"], roll_no = "G", student_phone = "H", parent_phone = "J", student_email = ["I"], parent_email = ["K"], mentor_name = ["O"], mentor_phone = ["Q"], mentor_email = ["P"], mentor_name_parts = ["L", "M", "N"] }
+
+[[source]]
+id = "cse-2024-25-csefile"
+file = "btechcse"
+sheet = "24-25"
+branch = "CSE"
+cohort = "2024-25"
+tag = "CSEfile"
+first_row = 3
+columns = { prn = "B", student_name = ["D"], student_phone = "F", student_email = ["E"], mentor_blob = "G" }
+
+[[source]]
+id = "cse-2025-26-csefile"
+file = "btechcse"
+sheet = "25-26"
+branch = "CSE"
+cohort = "2025-26"
+tag = "CSEfile"
+first_row = 2
+positional_blob = true
+columns = { prn = "B", student_name = ["C"], division = "D", mentor_blob = "E", serial = "A" }
+
+[[source]]
+id = "cse-2026-27-csefile"
+file = "btechcse"
+sheet = "26-27"
+branch = "CSE"
+cohort = "2026-27"
+tag = "CSEfile"
+first_row = 2
+columns = { prn = "B", student_name = ["C"], division = "D", student_phone = "E", parent_phone = "H", student_email = ["F", "G"], parent_email = ["I"], mentor_name = ["K"], mentor_phone = ["L"], mentor_email = ["M"] }
+
+[[source]]
+id = "csf-2026-27-csfmentee"
+file = "csf2627"
+sheet = "FY 2026-27"
+branch = "CSF"
+cohort = "2026-27"
+tag = "CSFmentee"
+first_row = 2
+enrich = { type = "mentor_contact_by_student_name", file = "csfmentordetails", sheet = "26-30", name_col = "B", contact_col = "D" }
+columns = { prn = "A", student_name = ["C"], student_phone = "D", parent_phone = "G", student_email = ["E", "F"], parent_email = ["H"], mentor_name = ["B"] }
+
+[[source]]
+id = "csf-2023-24-csfdetails"
+file = "csfmentordetails"
+sheet = "23 27"
+branch = "CSF"
+cohort = "2023-24"
+tag = "CSFdetails"
+first_row = 6
+note = "batch_2023-27"
+columns = { prn = "D", student_name = ["F", "G", "H"], division = "B", roll_no = "I", student_phone = "J", parent_phone = "L", student_email = ["K"], parent_email = ["M"], mentor_name = ["N", "Q"], mentor_phone = ["S"], mentor_email = ["R"] }
+
+[[source]]
+id = "csf-2024-25-csfdetails"
+file = "csfmentordetails"
+sheet = "24 28"
+branch = "CSF"
+cohort = "2024-25"
+tag = "CSFdetails"
+first_row = 7
+note = "batch_2024-28"
+columns = { prn = "B", student_name = ["D"], division = "E", student_phone = "G", student_email = ["F"], mentor_blob = "H" }
+
+[[source]]
+id = "csf-2025-26-csfdetails"
+file = "csfmentordetails"
+sheet = "25 29"
+branch = "CSF"
+cohort = "2025-26"
+tag = "CSFdetails"
+first_row = 4
+note = "batch_2025-29"
+columns = { prn = "B", student_name = ["C"], division = "D", student_phone = "F", student_email = ["E"], mentor_blob = "G" }
+
+[[source]]
+id = "csf-2021-22-csfdetails-passout"
+file = "csfmentordetails"
+sheet = "Passout_ 21 25"
+branch = "CSF"
+cohort = "2021-22"
+tag = "CSFdetails"
+label = "Passout"
+first_row = 6
+note = "sheet_labelled_passout; batch_2021-25"
+columns = { prn = "B", student_name = ["D"], roll_no = "C", student_phone = "E", parent_phone = "G", student_email = ["F"], parent_email = ["H"], mentor_name = ["I"], mentor_phone = ["J"], mentor_email = ["K"] }
+
+[[source]]
+id = "csf-2022-23-csfdetails-passout"
+file = "csfmentordetails"
+sheet = " Passout_22 26"
+branch = "CSF"
+cohort = "2022-23"
+tag = "CSFdetails"
+label = "Passout"
+first_row = 6
+note = "sheet_labelled_passout; batch_2022-26"
+columns = { prn = "C", student_name = ["D", "E", "F"], parent_phone = "H", student_email = ["G"], parent_email = ["I"], mentor_name = ["J", "M"], mentor_phone = ["O"], mentor_email = ["N"] }

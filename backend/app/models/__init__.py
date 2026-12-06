@@ -8,6 +8,7 @@ from backend.app.models.core import (
     DataBatch,
     Department,
     Mentor,
+    MentorAlias,
     Student,
     StudentConsent,
     User,

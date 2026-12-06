@@ -12,3 +12,4 @@ pyjwt[crypto]==2.10.1
 httpx==0.28.1
 python-multipart==0.0.20
 anthropic==0.52.0
+xlrd==2.0.2  # legacy .xls uploads in the allocation import; .xlsx/.csv need nothing extra

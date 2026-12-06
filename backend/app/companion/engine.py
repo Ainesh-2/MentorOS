@@ -242,7 +242,7 @@ def student_reply(db: Session, p: Principal, intent: str, message: str) -> Reply
 # ── staff-facing ───────────────────────────────────────────────────────────
 def _find_student(db: Session, p: Principal, message: str) -> Optional[Student]:
     usn = re.search(r"\b(DEMO\w{4,}|[A-Z0-9]{2,}\d{2}[A-Z]{2,}\d{2,})\b", message.upper())
-    stmt = scope_students(select(Student).join(User, User.id == Student.user_id), p)
+    stmt = scope_students(select(Student), p)
     if usn:
         st = db.scalar(stmt.where(func.upper(Student.usn) == usn.group(1)))
         if st:
@@ -251,7 +251,7 @@ def _find_student(db: Session, p: Principal, message: str) -> Optional[Student]:
         "how", "is", "doing", "brief", "prepare", "for", "meeting", "with", "about", "the", "student", "tell", "me", "what", "next",
         "summary", "summarise", "summarize", "talking", "points", "my", "mentee", "who", "needs", "attention", "show", "give", "status"}]
     for w in words:
-        st = db.scalar(stmt.where(func.lower(User.full_name).like(f"%{w.lower()}%")).limit(1))
+        st = db.scalar(stmt.where(func.lower(Student.full_name).like(f"%{w.lower()}%")).limit(1))
         if st:
             return st
     return None
@@ -321,7 +321,7 @@ def staff_reply(db: Session, p: Principal, intent: str, message: str) -> Reply:
         meetings = db.scalars(stmt.order_by(Meeting.scheduled_at).limit(6)).all()
         if not meetings:
             return Reply("No upcoming sessions on the calendar.", intent, suggestions=["Who needs attention?"])
-        names = dict(db.execute(select(Student.id, User.full_name).join(User, User.id == Student.user_id).where(Student.id.in_([m.student_id for m in meetings]))).all())
+        names = dict(db.execute(select(Student.id, Student.full_name).where(Student.id.in_([m.student_id for m in meetings]))).all())
         lines = ["**Upcoming sessions**"] + [
             f"- {m.scheduled_at.strftime('%a %d %b %H:%M')} — {names.get(m.student_id)}: {m.title}{' *(requested)*' if m.status == 'requested' else ''}" for m in meetings]
         return Reply("\n".join(lines), intent, suggestions=[f"Brief me on {names.get(meetings[0].student_id, '').split()[0]}"])

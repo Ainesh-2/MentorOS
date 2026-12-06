@@ -9,3 +9,7 @@ frontend/dist
 backend/tests
 docs
 .git
+# Institutional source data and local environments - never upload
+data
+.venv
+**/.venv
