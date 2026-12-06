@@ -3,6 +3,20 @@ import { toast } from "sonner";
 import { api, ApiError, qs } from "./api";
 import type { Alert, DepartmentAnalytics, Institution, Meeting, MentorDashboard, Overview, Paged, StudentRow } from "./types";
 
+
+export interface FeatureAvailability {
+  status: "configured" | "coming_soon" | "unavailable" | "awaiting_data";
+  label: string;
+  message: string;
+}
+export type FeatureAvailabilityMap = Record<string, FeatureAvailability>;
+export const useFeatureAvailability = () => useQuery({
+  queryKey: ["feature-availability"],
+  queryFn: () => api.get<{ features: FeatureAvailabilityMap }>("/features/availability"),
+  staleTime: 30_000,
+  refetchInterval: 60_000,
+});
+
 export const useMyOverview = () => useQuery({ queryKey: ["overview", "me"], queryFn: () => api.get<Overview>("/students/me") });
 export const useStudentOverview = (id: number | string | undefined) =>
   useQuery({ queryKey: ["overview", Number(id)], queryFn: () => api.get<Overview>(`/students/${id}`), enabled: !!id });

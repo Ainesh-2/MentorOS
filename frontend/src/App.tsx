@@ -4,6 +4,7 @@ import { homeFor, useAuth } from "@/lib/auth";
 import type { Role } from "@/lib/types";
 import { Shell, Wordmark } from "@/app/Shell";
 import { Button, Skeleton } from "@/ui/core";
+import { FeatureGate } from "@/features/availability/FeatureGate";
 
 const Landing = lazy(() => import("@/pages/public/Landing"));
 const Login = lazy(() => import("@/pages/public/Login"));
@@ -90,8 +91,8 @@ export default function App() {
 
         <Route element={<RequireRole roles={["student"]}><Shell /></RequireRole>}>
           <Route path="/student" element={<StudentHome />} />
-          <Route path="/student/attendance" element={<StudentAttendance />} />
-          <Route path="/student/academics" element={<StudentAcademics />} />
+          <Route path="/student/attendance" element={<FeatureGate feature="attendance"><StudentAttendance /></FeatureGate>} />
+          <Route path="/student/academics" element={<FeatureGate feature="academics"><StudentAcademics /></FeatureGate>} />
           <Route path="/student/meetings" element={<StudentMeetings />} />
           <Route path="/student/placement" element={<StudentPlacement />} />
           <Route path="/student/profile" element={<StudentProfile />} />
@@ -102,7 +103,7 @@ export default function App() {
           <Route path="/mentor/mentees" element={<Roster />} />
           <Route path="/mentor/students/:id" element={<StudentDetail />} />
           <Route path="/mentor/meetings" element={<MeetingsBoard />} />
-          <Route path="/mentor/alerts" element={<AlertsBoard />} />
+          <Route path="/mentor/alerts" element={<FeatureGate feature="mentor_risk_insights"><AlertsBoard /></FeatureGate>} />
         </Route>
 
         <Route element={<RequireRole roles={staff("hod")}><Shell /></RequireRole>}>
